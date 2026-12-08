@@ -1,0 +1,362 @@
+.donate-page {
+    min-height: 100vh;
+    padding: 40px;
+    background-color: #f7f9fc;
+}
+
+.donate-form {
+    max-width: 700px;
+    margin: 30px auto;
+    padding: 30px;
+    background-color: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.donate-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.donate-header h1 {
+    font-size: 32px;
+    margin-bottom: 10px;
+    color: #1f2937;
+}
+
+.donate-header p {
+    font-size: 16px;
+    color: #6b7280;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.donate-input {
+    width: 100%;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+
+    font-size: 15px;
+    outline: none;
+
+    box-sizing: border-box;
+}
+
+.donate-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.ai-button,
+.donate-button {
+
+    width: 100%;
+    padding: 14px;
+
+    border: none;
+    border-radius: 10px;
+
+    font-size: 16px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: 0.3s ease;
+
+    margin-top: 10px;
+}
+
+
+.ai-button {
+
+    background-color: #2563eb;
+    color: white;
+
+}
+
+
+.ai-button:hover {
+
+    background-color: #1d4ed8;
+
+}
+
+
+.donate-button {
+
+    background-color: #16a34a;
+    color: white;
+
+}
+
+
+.donate-button:hover {
+
+    background-color: #15803d;
+
+}
+
+
+button:disabled {
+
+    opacity: 0.6;
+    cursor: not-allowed;
+
+}
+
+.ai-card {
+
+    margin-top: 20px;
+    margin-bottom: 20px;
+
+    padding: 25px;
+
+    border-radius: 16px;
+
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+
+}
+
+
+.ai-card.safe {
+
+    background-color: #e8f5e9;
+
+    border: 2px solid #22c55e;
+
+}
+
+
+.ai-card.unsafe {
+
+    background-color: #ffebee;
+
+    border: 2px solid #ef4444;
+
+}
+
+
+.ai-card h2 {
+
+    margin-bottom: 20px;
+
+    color: #1f2937;
+
+}
+
+
+.ai-card p {
+
+    margin: 12px 0;
+
+    color: #374151;
+
+}
+
+.status-badge {
+
+    display: inline-block;
+
+    padding: 5px 12px;
+
+    border-radius: 20px;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+}
+
+
+.safe-badge {
+
+    background-color: #dcfce7;
+
+    color: #166534;
+
+}
+
+
+.danger-badge {
+
+    background-color: #fee2e2;
+
+    color: #991b1b;
+
+}
+
+.fresh-badge {
+
+    background-color: #dbeafe;
+
+    color: #1e40af;
+
+}
+
+
+.low-risk {
+
+    background-color: #dcfce7;
+
+    color: #166534;
+
+}
+
+
+.high-risk {
+
+    background-color: #fee2e2;
+
+    color: #991b1b;
+
+}
+
+/* Donation Urgency Badges */
+
+.normal-badge {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.soon-badge {
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.urgent-badge {
+    background-color: #ffe5b4;
+    color: #8a4b08;
+}
+
+.success-card {
+
+    max-width: 600px;
+
+    margin: 40px auto;
+
+    padding: 35px;
+
+    border-radius: 16px;
+
+    background-color: #ffffff;
+
+    border-top: 5px solid #22c55e;
+
+    text-align: center;
+
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+
+}
+
+
+.success-card h2 {
+
+    color: #166534;
+
+    margin-bottom: 15px;
+
+}
+
+
+.success-card p {
+
+    color: #374151;
+
+    line-height: 1.6;
+
+}
+
+.success-card button {
+
+    padding: 12px 20px;
+
+    border-radius: 10px;
+
+    border: none;
+
+    font-size: 15px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: 0.3s ease;
+
+}
+
+
+.primary-button {
+
+    background-color: #2563eb;
+
+    color: white;
+
+}
+
+
+.primary-button:hover {
+
+    background-color: #1d4ed8;
+
+}
+
+
+.secondary-button {
+
+    background-color: #f3f4f6;
+
+    color: #374151;
+
+}
+
+
+.secondary-button:hover {
+
+    background-color: #e5e7eb;
+
+}
+
+@media (max-width: 768px) {
+
+    .donate-page {
+
+        padding: 20px;
+
+    }
+
+
+    .donate-form {
+
+        padding: 20px;
+
+    }
+
+
+    .donate-header h1 {
+
+        font-size: 26px;
+
+    }
+
+
+    .success-card {
+
+        margin: 20px auto;
+
+        padding: 25px;
+
+    }
+
+
+    .success-card button {
+
+        width: 100%;
+
+        margin-top: 10px;
+
+    }
+
+}
