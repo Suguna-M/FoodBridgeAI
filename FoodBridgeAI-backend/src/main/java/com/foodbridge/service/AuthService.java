@@ -8,6 +8,7 @@ import com.foodbridge.repository.UserRepository;
 import com.foodbridge.security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -15,20 +16,24 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final NotificationService notificationService;
 
     public AuthService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       NotificationService notificationService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.notificationService = notificationService;
     }
 
-    public String register(RegisterRequest request) {
+    @Transactional
+    public LoginResponse register(RegisterRequest request) {
 
         if (userRepository.existsByEmail(request.getEmail())) {
-            return "Email already exists!";
+            return new LoginResponse(null, "Email already exists!");
         }
 
         User user = new User();
@@ -43,14 +48,20 @@ public class AuthService {
         }
 
         if (!role.equals("DONOR") && !role.equals("NGO")) {
-            return "Invalid role";
+            return new LoginResponse(null, "Invalid role");
         }
 
         user.setRole(role);
+        user.setStatus("APPROVED");
 
-        userRepository.save(user);
+        user = userRepository.save(user);
+        notificationService.notifyActiveUsersWithRole(
+                "ADMIN",
+                user.getRole() + " account registered: " + user.getFullName() + ".",
+                "USER_REGISTERED"
+        );
 
-        return "Registration Successful";
+        return createAuthenticationResponse(user, "Registration Successful");
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -66,8 +77,22 @@ public class AuthService {
             return new LoginResponse(null, "Invalid password");
         }
 
-        String token = jwtService.generateToken(user.getEmail(), user.getRole());
+        if ("SUSPENDED".equalsIgnoreCase(user.getStatus())) {
+            return new LoginResponse(null, "Account is suspended");
+        }
 
-        return new LoginResponse(token, "Login Successful");
+        return createAuthenticationResponse(user, "Login Successful");
+    }
+
+    private LoginResponse createAuthenticationResponse(User user, String message) {
+        String token = jwtService.generateToken(user.getEmail(), user.getRole());
+        return new LoginResponse(
+                token,
+                message,
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getRole()
+        );
     }
 }

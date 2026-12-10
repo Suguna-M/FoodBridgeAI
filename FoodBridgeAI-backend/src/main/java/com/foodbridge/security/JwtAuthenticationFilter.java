@@ -1,5 +1,7 @@
 package com.foodbridge.security;
 
+import com.foodbridge.entity.User;
+import com.foodbridge.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,9 +21,11 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -49,6 +53,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             String email = jwtService.extractEmail(token);
             String role = jwtService.extractRole(token);
+            User user = userRepository.findByEmail(email).orElse(null);
+
+            if (user == null || "SUSPENDED".equalsIgnoreCase(user.getStatus())) {
+                SecurityContextHolder.clearContext();
+                filterChain.doFilter(request, response);
+                return;
+            }
 
             SimpleGrantedAuthority authority =
                     new SimpleGrantedAuthority("ROLE_" + role);

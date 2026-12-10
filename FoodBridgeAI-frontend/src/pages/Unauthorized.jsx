@@ -1,13 +1,11 @@
 import { useNavigate } from "react-router-dom";
+import { clearAuthState } from "../hooks/useAuthState";
 
 function Unauthorized() {
     const navigate = useNavigate();
 
     const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("email");
-        localStorage.removeItem("role");
-
+        clearAuthState();
         navigate("/login");
     };
 
@@ -16,107 +14,37 @@ function Unauthorized() {
     };
 
     return (
-        <div
-            style={{
-                minHeight: "100vh",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                background: "#f3f4f6",
-                padding: "20px",
-            }}
-        >
-            <div
-                style={{
-                    background: "#ffffff",
-                    padding: "40px",
-                    borderRadius: "16px",
-                    boxShadow: "0 6px 20px rgba(0, 0, 0, 0.12)",
-                    textAlign: "center",
-                    maxWidth: "500px",
-                    width: "100%",
-                }}
-            >
-                <div
-                    style={{
-                        fontSize: "60px",
-                        marginBottom: "15px",
-                    }}
-                >
-                    🔒
-                </div>
-
-                <h1
-                    style={{
-                        color: "#dc2626",
-                        marginBottom: "15px",
-                    }}
-                >
-                    403 – Access Denied
-                </h1>
-
-                <p
-                    style={{
-                        color: "#555",
-                        fontSize: "17px",
-                        lineHeight: "1.6",
-                        marginBottom: "10px",
-                    }}
-                >
-                    You are not authorized to access this page.
-                </p>
-
-                <p
-                    style={{
-                        color: "#777",
-                        fontSize: "15px",
-                        lineHeight: "1.5",
-                        marginBottom: "30px",
-                    }}
-                >
-                    Your current role does not have permission to view this
-                    resource.
-                </p>
-
-                <div
-                    style={{
-                        display: "flex",
-                        justifyContent: "center",
-                        gap: "12px",
-                        flexWrap: "wrap",
-                    }}
-                >
-                    <button
-                        onClick={handleLogout}
-                        style={{
-                            background: "#dc2626",
-                            color: "#ffffff",
-                            border: "none",
-                            padding: "13px 30px",
-                            borderRadius: "10px",
-                            fontSize: "16px",
-                            fontWeight: "bold",
-                            cursor: "pointer",
-                        }}
-                    >
-                        🚪 Logout
-                    </button>
-
-                    <button
-                        onClick={handleBack}
-                        style={{
-                            background: "#166534",
-                            color: "#ffffff",
-                            border: "none",
-                            padding: "13px 30px",
-                            borderRadius: "10px",
-                            fontSize: "16px",
-                            fontWeight: "bold",
-                            cursor: "pointer",
-                        }}
-                    >
-                        ← Back
-                    </button>
+        <div className="fb-page d-flex align-items-center py-4">
+            <div className="container">
+                <div className="row justify-content-center">
+                    <div className="col-12 col-md-8 col-lg-5">
+                        <div className="card border-0 shadow-sm rounded-3 text-center">
+                            <div className="card-body p-4 p-md-5">
+                                <div className="display-3 mb-3">🔒</div>
+                                <h1 className="h2 fw-bold text-danger mb-3">403 – Access Denied</h1>
+                                <p className="text-secondary mb-2">
+                                    You are not authorized to access this page.
+                                </p>
+                                <p className="text-muted mb-4">
+                                    Your current role does not have permission to view this resource.
+                                </p>
+                                <div className="d-flex flex-wrap justify-content-center gap-2">
+                                    <button
+                                        className="btn btn-outline-danger fw-semibold px-4"
+                                        onClick={handleLogout}
+                                    >
+                                        Logout
+                                    </button>
+                                    <button
+                                        className="btn btn-success fw-semibold px-4"
+                                        onClick={handleBack}
+                                    >
+                                        Back
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

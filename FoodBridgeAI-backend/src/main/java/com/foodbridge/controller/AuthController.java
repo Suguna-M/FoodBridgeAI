@@ -20,11 +20,11 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<String> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<LoginResponse> register(@Valid @RequestBody RegisterRequest request) {
 
-        String response = authService.register(request);
+        LoginResponse response = authService.register(request);
 
-        if (response.equals("Registration Successful")) {
+        if (response.getToken() != null) {
             return ResponseEntity.ok(response);
         }
 

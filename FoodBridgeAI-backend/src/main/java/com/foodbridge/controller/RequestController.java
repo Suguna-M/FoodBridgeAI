@@ -6,12 +6,13 @@ import com.foodbridge.entity.Request;
 import com.foodbridge.service.RequestService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/request")
+@RequestMapping({"/api/request", "/api/requests"})
 @CrossOrigin(origins = "http://localhost:5173")
 public class RequestController {
 
@@ -91,6 +92,15 @@ public class RequestController {
         }
 
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/{id}/complete")
+    public ResponseEntity<String> completeRequest(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return ResponseEntity.ok(
+                requestService.completeRequest(id, authentication.getName())
+        );
     }
 
     @GetMapping("/pending")

@@ -20,4 +20,10 @@ public interface RequestRepository extends JpaRepository<Request, Long> {
     // NEW - Find pending requests for a specific food
     List<Request> findByFoodIdAndStatus(Long foodId, String status);
 
+    long countByStatus(String status);
+
+    void deleteByFoodIdIn(List<Long> foodIds);
+
+    void deleteByReceiverEmail(String receiverEmail);
+
 }

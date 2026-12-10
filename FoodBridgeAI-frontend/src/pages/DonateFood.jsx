@@ -214,7 +214,7 @@ function DonateFood() {
                     }}
                 >
                     <button
-                        className="secondary-button"
+                        className="btn secondary-button"
                         type="button"
                         onClick={handleDonateAnother}
                     >
@@ -222,7 +222,7 @@ function DonateFood() {
                     </button>
 
                     <button
-                        className="primary-button"
+                        className="btn primary-button"
                         type="button"
                         onClick={handleGoToDashboard}
                     >
@@ -243,61 +243,71 @@ function DonateFood() {
 
             </div>
 
-            <form className="donate-form" onSubmit={handleSubmit}>
+            <form className="donate-form shadow-sm rounded-3 border-0" onSubmit={handleSubmit}>
 
-                <input
-                    className="donate-input"
-                    type="text"
-                    name="foodName"
-                    placeholder="Food Name"
-                    value={form.foodName}
-                    onChange={handleChange}
-                />
+                <div className="mb-3">
+                    <label className="form-label" htmlFor="foodName">Food name</label>
+                    <input
+                        id="foodName"
+                        className="form-control donate-input"
+                        type="text"
+                        name="foodName"
+                        placeholder="Food Name"
+                        value={form.foodName}
+                        onChange={handleChange}
+                    />
+                </div>
 
-                <br /><br />
+                <div className="mb-3">
+                    <label className="form-label" htmlFor="quantity">Quantity</label>
+                    <input
+                        id="quantity"
+                        className="form-control donate-input"
+                        type="text"
+                        name="quantity"
+                        placeholder="Quantity"
+                        value={form.quantity}
+                        onChange={handleChange}
+                    />
+                </div>
 
-                <input
-                    className="donate-input"
-                    type="text"
-                    name="quantity"
-                    placeholder="Quantity"
-                    value={form.quantity}
-                    onChange={handleChange}
-                />
+                <div className="mb-3">
+                    <label className="form-label" htmlFor="expiryTime">Expiry time</label>
+                    <input
+                        id="expiryTime"
+                        className="form-control donate-input"
+                        type="datetime-local"
+                        name="expiryTime"
+                        value={form.expiryTime}
+                        onChange={handleChange}
+                    />
+                </div>
 
-                <br /><br />
+                <div className="mb-3">
+                    <label className="form-label" htmlFor="address">Address</label>
+                    <input
+                        id="address"
+                        className="form-control donate-input"
+                        type="text"
+                        name="address"
+                        placeholder="Address"
+                        value={form.address}
+                        onChange={handleChange}
+                    />
+                </div>
 
-                <input
-                    className="donate-input"
-                    type="datetime-local"
-                    name="expiryTime"
-                    value={form.expiryTime}
-                    onChange={handleChange}
-                />
-
-                <br /><br />
-
-                <input
-                    className="donate-input"
-                    type="text"
-                    name="address"
-                    placeholder="Address"
-                    value={form.address}
-                    onChange={handleChange}
-                />
-
-                <br /><br />
-
-                <input
-                    className="donate-input"
-                    type="text"
-                    name="city"
-                    placeholder="City"
-                    value={form.city}
-                    onChange={handleChange}
-                />
-
-                <br /><br />
+                <div className="mb-3">
+                    <label className="form-label" htmlFor="city">City</label>
+                    <input
+                        id="city"
+                        className="form-control donate-input"
+                        type="text"
+                        name="city"
+                        placeholder="City"
+                        value={form.city}
+                        onChange={handleChange}
+                    />
+                </div>
 
                 <button
                     className="ai-button"
@@ -310,9 +320,7 @@ function DonateFood() {
                         : isAnalyzed
                             ? "Re-analyze with AI"
                             : "Analyze with AI"}
-                </button>
-
-                <br /><br />
+                    </button>
 
                 {aiResult && (
                     <div className={`ai-card ${aiResult.safeToDonate ? "safe" : "unsafe"}`}>

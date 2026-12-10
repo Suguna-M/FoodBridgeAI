@@ -36,6 +36,17 @@ public class SecurityConfig {
                         // Authentication endpoints are public
                         .requestMatchers("/api/auth/**").permitAll()
 
+                        // Admin dashboard and management endpoints
+                        .requestMatchers("/api/admin/**")
+                        .hasRole("ADMIN")
+
+                        // Notifications are available to all application roles
+                        .requestMatchers(HttpMethod.POST, "/api/notifications/report")
+                        .hasAnyRole("DONOR", "NGO")
+
+                        .requestMatchers("/api/notifications/**")
+                        .hasAnyRole("DONOR", "NGO", "ADMIN")
+
                         // Food endpoints
                         .requestMatchers(HttpMethod.POST, "/api/food/donate")
                         .hasRole("DONOR")
@@ -47,22 +58,25 @@ public class SecurityConfig {
                         .hasRole("DONOR")
 
                         // Request endpoints
-                        .requestMatchers(HttpMethod.POST, "/api/request/create")
+                        .requestMatchers(HttpMethod.POST, "/api/request/create", "/api/requests/create")
                         .hasRole("NGO")
 
-                        .requestMatchers(HttpMethod.GET, "/api/request/my-requests")
+                        .requestMatchers(HttpMethod.GET, "/api/request/my-requests", "/api/requests/my-requests")
                         .hasRole("NGO")
 
-                        .requestMatchers(HttpMethod.GET, "/api/request/received")
+                        .requestMatchers(HttpMethod.GET, "/api/request/received", "/api/requests/received")
                         .hasRole("DONOR")
 
-                        .requestMatchers(HttpMethod.PUT, "/api/request/approve/**")
+                        .requestMatchers(HttpMethod.PUT, "/api/request/approve/**", "/api/requests/approve/**")
                         .hasRole("DONOR")
 
-                        .requestMatchers(HttpMethod.PUT, "/api/request/reject/**")
+                        .requestMatchers(HttpMethod.PUT, "/api/request/reject/**", "/api/requests/reject/**")
                         .hasRole("DONOR")
 
-                        .requestMatchers(HttpMethod.GET, "/api/request/pending")
+                        .requestMatchers(HttpMethod.PUT, "/api/request/*/complete", "/api/requests/*/complete")
+                        .hasAnyRole("DONOR", "NGO")
+
+                        .requestMatchers(HttpMethod.GET, "/api/request/pending", "/api/requests/pending")
                         .hasRole("ADMIN")
 
                         // AI analysis requires an authenticated donor or NGO

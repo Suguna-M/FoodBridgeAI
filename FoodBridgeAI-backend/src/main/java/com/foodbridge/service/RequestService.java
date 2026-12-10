@@ -6,7 +6,10 @@ import com.foodbridge.entity.Request;
 import com.foodbridge.repository.FoodRepository;
 import com.foodbridge.repository.RequestRepository;
 import com.foodbridge.dto.ReceivedRequestResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -20,14 +23,18 @@ public class RequestService {
 
     private final RequestRepository requestRepository;
     private final FoodRepository foodRepository;
+    private final NotificationService notificationService;
 
     public RequestService(RequestRepository requestRepository,
-                          FoodRepository foodRepository) {
+                          FoodRepository foodRepository,
+                          NotificationService notificationService) {
         this.requestRepository = requestRepository;
         this.foodRepository = foodRepository;
+        this.notificationService = notificationService;
     }
 
     // Create a new food request
+    @Transactional
     public String createRequest(Long foodId, String receiverEmail) {
 
         if (requestRepository.existsByFoodIdAndReceiverEmail(foodId, receiverEmail)) {
@@ -42,6 +49,13 @@ public class RequestService {
         request.setStatus("PENDING");
 
         requestRepository.save(request);
+        foodRepository.findById(foodId).ifPresent(food ->
+                notificationService.notifyUserByEmail(
+                        food.getDonorEmail(),
+                        "A new request was made for your food: " + food.getFoodName() + ".",
+                        "FOOD_REQUESTED"
+                )
+        );
 
         return "Food Request Sent Successfully";
     }
@@ -115,6 +129,7 @@ public class RequestService {
     }
 
     // Approve a request
+    @Transactional
     public String approveRequest(Long requestId) {
 
         Optional<Request> optionalRequest = requestRepository.findById(requestId);
@@ -142,6 +157,11 @@ public class RequestService {
 
         approvedRequest.setStatus("APPROVED");
         requestRepository.save(approvedRequest);
+        notificationService.notifyUserByEmail(
+                approvedRequest.getReceiverEmail(),
+                "Your request for " + food.getFoodName() + " was approved.",
+                "REQUEST_APPROVED"
+        );
 
         food.setStatus("UNAVAILABLE");
         foodRepository.save(food);
@@ -158,6 +178,11 @@ public class RequestService {
 
                 request.setStatus("REJECTED");
                 requestRepository.save(request);
+                notificationService.notifyUserByEmail(
+                        request.getReceiverEmail(),
+                        "Your request for " + food.getFoodName() + " was rejected.",
+                        "REQUEST_REJECTED"
+                );
             }
         }
 
@@ -165,6 +190,7 @@ public class RequestService {
     }
 
     // Reject a request
+    @Transactional
     public String rejectRequest(Long requestId) {
 
         Optional<Request> optionalRequest = requestRepository.findById(requestId);
@@ -193,8 +219,65 @@ public class RequestService {
         request.setStatus("REJECTED");
 
         requestRepository.save(request);
+        notificationService.notifyUserByEmail(
+                request.getReceiverEmail(),
+                "Your request for " + food.getFoodName() + " was rejected.",
+                "REQUEST_REJECTED"
+        );
 
         return "Request Rejected Successfully";
+    }
+
+    @Transactional
+    public String completeRequest(Long requestId, String actorEmail) {
+        Request request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Request not found."
+                ));
+
+        Food food = foodRepository.findById(request.getFoodId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Food not found."
+                ));
+
+        boolean isRequestingNgo = request.getReceiverEmail() != null
+                && request.getReceiverEmail().equalsIgnoreCase(actorEmail);
+        boolean isFoodDonor = food.getDonorEmail() != null
+                && food.getDonorEmail().equalsIgnoreCase(actorEmail);
+        if (!isRequestingNgo && !isFoodDonor) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not authorized to complete this request."
+            );
+        }
+
+        if (!"APPROVED".equalsIgnoreCase(request.getStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only approved requests can be completed."
+            );
+        }
+
+        request.setStatus("COMPLETED");
+        food.setStatus("COMPLETED");
+        requestRepository.save(request);
+        foodRepository.save(food);
+
+        String completionMessage = "Redistribution of " + food.getFoodName() + " has been completed.";
+        notificationService.notifyUserByEmail(
+                food.getDonorEmail(),
+                completionMessage,
+                "REDISTRIBUTION_COMPLETED"
+        );
+        notificationService.notifyUserByEmail(
+                request.getReceiverEmail(),
+                completionMessage,
+                "REDISTRIBUTION_COMPLETED"
+        );
+
+        return "Pickup confirmed. Redistribution marked completed.";
     }
 
     // Get all pending requests

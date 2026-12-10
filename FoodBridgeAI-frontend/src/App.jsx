@@ -1,5 +1,6 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
+import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -10,13 +11,16 @@ import MyDonations from "./pages/MyDonations";
 import MyRequests from "./pages/MyRequests";
 import ReceivedRequests from "./pages/ReceivedRequests";
 import Unauthorized from "./pages/Unauthorized";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
+import AdminFoods from "./pages/AdminFoods";
+import { useAuthState } from "./hooks/useAuthState";
 
 function ProtectedRoute({ children, allowedRoles }) {
-    const token = localStorage.getItem("token");
-    const role = localStorage.getItem("role");
+    const { token, role } = useAuthState();
 
     if (!token) {
-        return <Unauthorized />;
+        return <Navigate to="/login" replace />;
     }
 
     if (allowedRoles && !allowedRoles.includes(role)) {
@@ -29,6 +33,7 @@ function ProtectedRoute({ children, allowedRoles }) {
 function App() {
     return (
         <BrowserRouter>
+            <Navbar />
             <Routes>
 
                 {/* Public Routes */}
@@ -44,6 +49,33 @@ function App() {
                     element={
                         <ProtectedRoute allowedRoles={["DONOR", "NGO", "ADMIN"]}>
                             <Dashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/admin"
+                    element={
+                        <ProtectedRoute allowedRoles={["ADMIN"]}>
+                            <AdminDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/admin/users"
+                    element={
+                        <ProtectedRoute allowedRoles={["ADMIN"]}>
+                            <AdminUsers />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/admin/foods"
+                    element={
+                        <ProtectedRoute allowedRoles={["ADMIN"]}>
+                            <AdminFoods />
                         </ProtectedRoute>
                     }
                 />

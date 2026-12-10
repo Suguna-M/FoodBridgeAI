@@ -1,18 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
 import { getAvailableFood } from "../services/foodService";
-import { createRequest } from "../services/requestService";
+import { createRequest, getMyRequests } from "../services/requestService";
+import StatusBadge from "../components/StatusBadge";
+import { reportIssue } from "../services/notificationService";
+
+const DEFAULT_CITIES = [
+    "Chennai",
+    "Coimbatore",
+    "Madurai",
+    "Tiruchirappalli",
+    "Salem",
+    "Bengaluru",
+    "Hyderabad",
+    "Mumbai",
+    "Delhi",
+];
+
+const normalizeCity = (city) => city?.trim().toLowerCase() ?? "";
 
 function FoodList() {
 
     const [foods, setFoods] = useState([]);
+    const [requestedFoodIds, setRequestedFoodIds] = useState(() => new Set());
     const [loading, setLoading] = useState(true);
 
     const [search, setSearch] = useState("");
     const [cityFilter, setCityFilter] = useState("");
-
-    useEffect(() => {
-        fetchFoods();
-    }, []);
+    const isNgo = localStorage.getItem("role")?.toUpperCase() === "NGO";
 
     const fetchFoods = async () => {
 
@@ -33,24 +47,98 @@ function FoodList() {
         }
     };
 
+    useEffect(() => {
+        let isCurrent = true;
+
+        getAvailableFood()
+            .then(response => {
+                if (isCurrent) {
+                    setFoods(response.data);
+                }
+            })
+            .catch(error => {
+                console.error("Error fetching foods:", error);
+                alert("Failed to load available food.");
+            })
+            .finally(() => {
+                if (isCurrent) {
+                    setLoading(false);
+                }
+            });
+
+        const receiverEmail = localStorage.getItem("email");
+        if (localStorage.getItem("role")?.toUpperCase() === "NGO" && receiverEmail) {
+            getMyRequests(receiverEmail)
+                .then(response => {
+                    const foodIds = response.data
+                        .map(request => request.foodId)
+                        .filter(foodId => foodId !== null && foodId !== undefined)
+                        .map(String);
+
+                    if (isCurrent) {
+                        setRequestedFoodIds(previousIds => new Set([...previousIds, ...foodIds]));
+                    }
+                })
+                .catch(error => {
+                    console.error("Error fetching existing food requests:", error);
+                    alert("Failed to load your existing food requests.");
+                });
+        }
+
+        return () => {
+            isCurrent = false;
+        };
+    }, []);
+
+    const markFoodAsRequested = (foodId) => {
+        setRequestedFoodIds(previousIds => new Set([...previousIds, String(foodId)]));
+    };
+
     const handleRequestFood = async (foodId) => {
 
         const receiverEmail = localStorage.getItem("email");
 
         try {
 
-            const response = await createRequest(foodId, receiverEmail);
-
-            alert(response.data);
-
+            await createRequest(foodId, receiverEmail);
+            markFoodAsRequested(foodId);
             fetchFoods();
 
         } catch (error) {
 
             console.error(error);
 
-            alert(error.response?.data || "Request Failed");
+            const message = error.response?.data;
+            if (typeof message === "string" && message.toLowerCase().includes("already requested this food")) {
+                markFoodAsRequested(foodId);
+                return;
+            }
 
+            alert(message || "Request Failed");
+        }
+    };
+
+    const handleReportFood = async (food) => {
+        const reason = window.prompt("Briefly describe why you are reporting this food listing:");
+        if (!reason?.trim()) {
+            return;
+        }
+
+        try {
+            await reportIssue({
+                targetEmail: food.donorEmail,
+                subject: `Food listing: ${food.foodName} (#${food.id})`,
+                reason: reason.trim(),
+            });
+            window.alert("Report sent to Admin for review.");
+        } catch (error) {
+            console.error("Failed to report food listing:", error);
+            const responseData = error.response?.data;
+            window.alert(
+                responseData?.detail
+                    || responseData?.message
+                    || (typeof responseData === "string" ? responseData : "Unable to send report. Please try again.")
+            );
         }
     };
 
@@ -59,214 +147,134 @@ function FoodList() {
     };
 
     const cities = useMemo(() => {
-        return [...new Set(foods.map(food => food.city))];
+        const citiesByNormalizedName = new Map();
+
+        [...DEFAULT_CITIES, ...foods.map(food => food.city)].forEach(city => {
+            const trimmedCity = city?.trim();
+            const normalizedCity = normalizeCity(trimmedCity);
+
+            if (normalizedCity && !citiesByNormalizedName.has(normalizedCity)) {
+                citiesByNormalizedName.set(normalizedCity, trimmedCity);
+            }
+        });
+
+        return [...citiesByNormalizedName.entries()];
     }, [foods]);
 
     const filteredFoods = foods.filter(food => {
+        if (food.status?.trim().toUpperCase() === "EXPIRED" || isExpired(food.expiryTime)) {
+            return false;
+        }
 
         const matchesSearch =
             food.foodName.toLowerCase().includes(search.toLowerCase());
 
         const matchesCity =
-            cityFilter === "" || food.city === cityFilter;
+            cityFilter === "" || normalizeCity(food.city) === cityFilter;
 
         return matchesSearch && matchesCity;
 
     });
 
     return (
+        <div className="fb-page py-4 py-md-5">
+            <div className="container">
+                <h1 className="text-center fw-bold text-forest mb-4">
+                    Available Food Donations
+                </h1>
 
-        <div
-            style={{
-                padding: "30px",
-                background: "#f5f7fa",
-                minHeight: "100vh",
-            }}
-        >
-
-            <h1
-                style={{
-                    textAlign: "center",
-                    marginBottom: "30px",
-                }}
-            >
-                🍱 Available Food Donations
-            </h1>
-
-            {/* Search & Filter */}
-
-            <div
-                style={{
-                    display: "flex",
-                    gap: "15px",
-                    justifyContent: "center",
-                    flexWrap: "wrap",
-                    marginBottom: "30px",
-                }}
-            >
-
-                <input
-                    type="text"
-                    placeholder="🔍 Search food..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    style={{
-                        padding: "12px",
-                        width: "280px",
-                        borderRadius: "8px",
-                        border: "1px solid #ccc",
-                    }}
-                />
-
-                <select
-                    value={cityFilter}
-                    onChange={(e) => setCityFilter(e.target.value)}
-                    style={{
-                        padding: "12px",
-                        width: "220px",
-                        borderRadius: "8px",
-                        border: "1px solid #ccc",
-                    }}
-                >
-                    <option value="">All Cities</option>
-
-                    {cities.map(city => (
-                        <option key={city} value={city}>
-                            {city}
-                        </option>
-                    ))}
-
-                </select>
-
-            </div>
-
-            {loading ? (
-
-                <h3 style={{ textAlign: "center" }}>
-                    Loading...
-                </h3>
-
-            ) : filteredFoods.length === 0 ? (
-
-                <h3 style={{ textAlign: "center" }}>
-                    No matching food donations found.
-                </h3>
-
-            ) : (
-
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
-                        gap: "25px",
-                    }}
-                >
-
-                    {filteredFoods.map((food) => (
-
-                        <div
-                            key={food.id}
-                            style={{
-                                background: "#fff",
-                                borderRadius: "15px",
-                                padding: "20px",
-                                boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-                            }}
+                <div className="row g-3 justify-content-center mb-4">
+                    <div className="col-12 col-md-5">
+                        <label className="form-label" htmlFor="food-search">Search</label>
+                        <input
+                            id="food-search"
+                            className="form-control"
+                            type="text"
+                            placeholder="Search food..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                    </div>
+                    <div className="col-12 col-md-4">
+                        <label className="form-label" htmlFor="city-filter">City</label>
+                        <select
+                            id="city-filter"
+                            className="form-select"
+                            value={cityFilter}
+                            onChange={(e) => setCityFilter(e.target.value)}
                         >
-
-                            <h2 style={{ color: "#2e7d32" }}>
-                                🍛 {food.foodName}
-                            </h2>
-
-                            <p><strong>📦 Quantity:</strong> {food.quantity}</p>
-
-                            <p><strong>📍 City:</strong> {food.city}</p>
-
-                            <p><strong>⏰ Expiry:</strong> {food.expiryTime}</p>
-
-                            <p><strong>📧 Donor:</strong> {food.donorEmail}</p>
-
-                            <p>
-                                <strong>Status:</strong>{" "}
-                                <span
-                                    style={{
-                                        color: isExpired(food.expiryTime)
-                                            ? "#dc2626"
-                                            : "#16a34a",
-                                        fontWeight: "bold",
-                                    }}
-                                >
-                                    {isExpired(food.expiryTime)
-                                        ? "EXPIRED"
-                                        : food.status}
-                                </span>
-                            </p>
-
-                            {food.donorEmail === localStorage.getItem("email") ? (
-
-                                <button
-                                    disabled
-                                    style={{
-                                        width: "100%",
-                                        marginTop: "15px",
-                                        padding: "12px",
-                                        border: "none",
-                                        borderRadius: "8px",
-                                        background: "#9e9e9e",
-                                        color: "white",
-                                    }}
-                                >
-                                    Your Donation
-                                </button>
-
-                            ) : isExpired(food.expiryTime) ? (
-
-                                <button
-                                    disabled
-                                    style={{
-                                        width: "100%",
-                                        marginTop: "15px",
-                                        padding: "12px",
-                                        border: "none",
-                                        borderRadius: "8px",
-                                        background: "#ef4444",
-                                        color: "white",
-                                    }}
-                                >
-                                    Expired
-                                </button>
-
-                            ) : (
-
-                                <button
-                                    onClick={() => handleRequestFood(food.id)}
-                                    style={{
-                                        width: "100%",
-                                        marginTop: "15px",
-                                        padding: "12px",
-                                        border: "none",
-                                        borderRadius: "8px",
-                                        background: "#22c55e",
-                                        color: "white",
-                                        cursor: "pointer",
-                                        fontSize: "16px",
-                                    }}
-                                >
-                                    Request Food
-                                </button>
-
-                            )}
-
-                        </div>
-
-                    ))}
-
+                            <option value="">All Cities</option>
+                            {cities.map(([normalizedCity, city]) => (
+                                <option key={normalizedCity} value={normalizedCity}>
+                                    {city}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
 
-            )}
+                {loading ? (
+                    <h2 className="h4 text-center text-secondary">Loading...</h2>
+                ) : filteredFoods.length === 0 ? (
+                    <h2 className="h4 text-center text-secondary">
+                        No matching food donations found.
+                    </h2>
+                ) : (
+                    <div className="row g-4 justify-content-center">
+                        {filteredFoods.map((food) => (
+                            <div key={food.id} className="col-12 col-md-6 col-xl-4">
+                                <div className="card border-0 shadow-sm rounded-3 h-100 fb-card">
+                                    <div className="card-body d-flex flex-column p-4">
+                                        <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                            <h2 className="h4 fw-bold text-forest mb-0">
+                                                {food.foodName}
+                                            </h2>
+                                            <StatusBadge
+                                                status={isExpired(food.expiryTime) ? "EXPIRED" : food.status}
+                                            />
+                                        </div>
+                                        <p className="mb-2"><strong>Quantity:</strong> {food.quantity}</p>
+                                        <p className="mb-2"><strong>City:</strong> {food.city}</p>
+                                        <p className="mb-2"><strong>Expiry:</strong> {food.expiryTime}</p>
+                                        <p className="mb-3"><strong>Donor:</strong> {food.donorEmail}</p>
 
+                                        {food.donorEmail === localStorage.getItem("email") ? (
+                                            <button className="btn btn-secondary w-100 mt-auto" disabled>
+                                                Your Donation
+                                            </button>
+                                        ) : requestedFoodIds.has(String(food.id)) || food.status === "REQUESTED" ? (
+                                            <button className="btn btn-secondary w-100 mt-auto" disabled>
+                                                Requested
+                                            </button>
+                                        ) : isExpired(food.expiryTime) ? (
+                                            <button className="btn btn-outline-secondary w-100 mt-auto" disabled>
+                                                Expired
+                                            </button>
+                                        ) : (
+                                            <button
+                                                className="btn btn-success w-100 mt-auto"
+                                                onClick={() => handleRequestFood(food.id)}
+                                            >
+                                                Request Food
+                                            </button>
+                                        )}
+                                        {isNgo && (
+                                            <button
+                                                type="button"
+                                                className="btn btn-outline-danger btn-sm mt-2"
+                                                onClick={() => handleReportFood(food)}
+                                            >
+                                                Report
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
         </div>
-
     );
 }
 

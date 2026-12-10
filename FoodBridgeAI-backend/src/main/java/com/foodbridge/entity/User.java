@@ -29,4 +29,7 @@ public class User {
 
     @Column(nullable = false)
     private String role = "USER";
+
+    @Column(length = 20)
+    private String status = "APPROVED";
 }

@@ -1,25 +1,66 @@
 import { useEffect, useState } from "react";
-import { getMyRequests } from "../services/requestService";
+import { completeRequest, getMyRequests } from "../services/requestService";
+import StatusBadge from "../components/StatusBadge";
 
 function MyRequests() {
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [completingRequestId, setCompletingRequestId] = useState(null);
+    const [successMessage, setSuccessMessage] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
 
     const email = localStorage.getItem("email");
 
     useEffect(() => {
-        fetchRequests();
-    }, []);
+        let isCurrent = true;
 
-    const fetchRequests = async () => {
+        getMyRequests(email)
+            .then(response => {
+                if (isCurrent) {
+                    setRequests(response.data);
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                alert("Failed to load requests.");
+            })
+            .finally(() => {
+                if (isCurrent) {
+                    setLoading(false);
+                }
+            });
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [email]);
+
+    const handleCompleteRequest = async (requestId) => {
+        setCompletingRequestId(requestId);
+        setSuccessMessage("");
+        setErrorMessage("");
+
         try {
-            const response = await getMyRequests(email);
-            setRequests(response.data);
+            const response = await completeRequest(requestId);
+            setRequests(currentRequests => currentRequests.map(request =>
+                request.requestId === requestId
+                    ? { ...request, status: "COMPLETED" }
+                    : request
+            ));
+            setSuccessMessage(
+                typeof response.data === "string"
+                    ? response.data
+                    : "Pickup confirmed. Redistribution marked completed."
+            );
         } catch (error) {
-            console.error(error);
-            alert("Failed to load requests.");
+            const responseData = error.response?.data;
+            setErrorMessage(
+                typeof responseData === "string"
+                    ? responseData
+                    : responseData?.detail || responseData?.message || "Unable to confirm pickup. Please try again."
+            );
         } finally {
-            setLoading(false);
+            setCompletingRequestId(null);
         }
     };
 
@@ -32,94 +73,73 @@ function MyRequests() {
         });
     };
 
-    const getStatusColor = (status) => {
-        switch (status) {
-            case "PENDING":
-                return "#f59e0b";
-            case "APPROVED":
-                return "#10b981";
-            case "REJECTED":
-                return "#ef4444";
-            default:
-                return "#6b7280";
-        }
-    };
-
     return (
-        <div
-            style={{
-                padding: "30px",
-                maxWidth: "1100px",
-                margin: "0 auto",
-            }}
-        >
-            <h1 style={{ textAlign: "center", marginBottom: "30px" }}>
-                My Food Requests
-            </h1>
+        <div className="fb-page py-4 py-md-5">
+            <div className="container">
+                <h1 className="text-center fw-bold text-forest mb-4">My Food Requests</h1>
 
-            {loading ? (
-                <h3 style={{ textAlign: "center" }}>Loading...</h3>
-            ) : requests.length === 0 ? (
-                <h3 style={{ textAlign: "center" }}>No requests found.</h3>
-            ) : (
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns:
-                            "repeat(auto-fit, minmax(320px, 1fr))",
-                        gap: "20px",
-                    }}
-                >
-                    {requests.map((request) => (
-                        <div
-                            key={request.requestId}
-                            style={{
-                                backgroundColor: "#ffffff",
-                                borderRadius: "12px",
-                                padding: "20px",
-                                boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
-                                border: "1px solid #e5e7eb",
-                            }}
-                        >
-                            <h2 style={{ marginBottom: "15px" }}>
-                                🍱 {request.foodName}
-                            </h2>
-
-                            <p>
-                                <strong>📦 Quantity:</strong>{" "}
-                                {request.quantity}
-                            </p>
-
-                            <p>
-                                <strong>📍 City:</strong>{" "}
-                                {request.city}
-                            </p>
-
-                            <p>
-                                <strong>⏰ Expiry Time:</strong>{" "}
-                                {formatDateTime(request.expiryTime)}
-                            </p>
-
-                            <p>
-                                <strong>📅 Request Time:</strong>{" "}
-                                {formatDateTime(request.requestTime)}
-                            </p>
-
-                            <p>
-                                <strong>🟡 Status:</strong>{" "}
-                                <span
-                                    style={{
-                                        color: getStatusColor(request.status),
-                                        fontWeight: "bold",
-                                    }}
-                                >
-                                    {request.status}
-                                </span>
-                            </p>
+                {loading ? (
+                    <h2 className="h4 text-center text-secondary">Loading...</h2>
+                ) : requests.length === 0 ? (
+                    <h2 className="h4 text-center text-secondary">No requests found.</h2>
+                ) : (
+                    <>
+                    {successMessage && (
+                        <div className="alert alert-success" role="status">
+                            {successMessage}
                         </div>
-                    ))}
-                </div>
-            )}
+                    )}
+                    {errorMessage && (
+                        <div className="alert alert-danger" role="alert">
+                            {errorMessage}
+                        </div>
+                    )}
+                    <div className="table-responsive card border-0 shadow-sm rounded-3">
+                        <table className="table table-hover align-middle mb-0">
+                            <thead className="table-light">
+                                <tr>
+                                    <th>Food</th>
+                                    <th>Quantity</th>
+                                    <th>City</th>
+                                    <th>Expiry</th>
+                                    <th>Requested</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {requests.map((request) => (
+                                    <tr key={request.requestId}>
+                                        <td className="fw-semibold">{request.foodName}</td>
+                                        <td>{request.quantity}</td>
+                                        <td>{request.city}</td>
+                                        <td>{formatDateTime(request.expiryTime)}</td>
+                                        <td>{formatDateTime(request.requestTime)}</td>
+                                        <td>
+                                            <StatusBadge status={request.status} />
+                                        </td>
+                                        <td>
+                                            {request.status?.toUpperCase() === "APPROVED" && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-success btn-sm"
+                                                    onClick={() => handleCompleteRequest(request.requestId)}
+                                                    disabled={completingRequestId === request.requestId}
+                                                >
+                                                    {completingRequestId === request.requestId
+                                                        ? "Confirming..."
+                                                        : "Confirm Pickup"}
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    </>
+                )}
+            </div>
         </div>
     );
 }

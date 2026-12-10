@@ -38,6 +38,10 @@ export const rejectRequest = (requestId) => {
     return api.put(`/request/reject/${requestId}`);
 };
 
+export const completeRequest = (requestId) => {
+    return api.put(`/requests/${requestId}/complete`);
+};
+
 // Get all pending requests
 export const getPendingRequests = () => {
     return api.get("/request/pending");

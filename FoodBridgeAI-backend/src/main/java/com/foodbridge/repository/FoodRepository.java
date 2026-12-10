@@ -17,4 +17,8 @@ public interface FoodRepository extends JpaRepository<Food, Long> {
     // NEW
     List<Food> findByStatus(String status);
 
+    long countByStatusAndExpiryTimeGreaterThan(String status, String expiryTime);
+
+    void deleteByIdIn(List<Long> ids);
+
 }

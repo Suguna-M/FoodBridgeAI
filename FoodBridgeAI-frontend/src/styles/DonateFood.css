@@ -1,7 +1,7 @@
 .donate-page {
-    min-height: 100vh;
-    padding: 40px;
-    background-color: #f7f9fc;
+    min-height: calc(100vh - 56px);
+    padding: 40px 20px;
+    background: linear-gradient(180deg, #f7fbf8 0%, #eef4f0 100%);
 }
 
 .donate-form {
@@ -10,7 +10,7 @@
     padding: 30px;
     background-color: #ffffff;
     border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 10px 28px rgba(20, 83, 45, 0.10);
 }
 
 .donate-header {
@@ -21,7 +21,7 @@
 .donate-header h1 {
     font-size: 32px;
     margin-bottom: 10px;
-    color: #1f2937;
+    color: #14532d;
 }
 
 .donate-header p {
@@ -34,7 +34,7 @@
 .donate-input {
     width: 100%;
     padding: 12px 14px;
-    margin-bottom: 18px;
+    margin-bottom: 0;
 
     border: 1px solid #d1d5db;
     border-radius: 10px;
@@ -46,8 +46,8 @@
 }
 
 .donate-input:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
 }
 
 .ai-button,
@@ -72,7 +72,7 @@
 
 .ai-button {
 
-    background-color: #2563eb;
+    background-color: #0f766e;
     color: white;
 
 }
@@ -80,14 +80,14 @@
 
 .ai-button:hover {
 
-    background-color: #1d4ed8;
+    background-color: #115e59;
 
 }
 
 
 .donate-button {
 
-    background-color: #16a34a;
+    background-color: #059669;
     color: white;
 
 }
@@ -95,7 +95,7 @@
 
 .donate-button:hover {
 
-    background-color: #15803d;
+    background-color: #047857;
 
 }
 
@@ -243,7 +243,7 @@ button:disabled {
 
     background-color: #ffffff;
 
-    border-top: 5px solid #22c55e;
+    border-top: 5px solid #059669;
 
     text-align: center;
 
@@ -269,6 +269,14 @@ button:disabled {
 
 }
 
+.status-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 12px 0;
+    flex-wrap: wrap;
+}
+
 .success-card button {
 
     padding: 12px 20px;
@@ -290,7 +298,7 @@ button:disabled {
 
 .primary-button {
 
-    background-color: #2563eb;
+    background-color: #059669;
 
     color: white;
 
@@ -299,7 +307,7 @@ button:disabled {
 
 .primary-button:hover {
 
-    background-color: #1d4ed8;
+    background-color: #047857;
 
 }
 
