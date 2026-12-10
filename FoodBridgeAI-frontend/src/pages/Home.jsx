@@ -38,6 +38,9 @@ function Home() {
                                 </div>
                             </div>
                         </div>
+                        <p className="text-center text-muted small mt-3 mb-0">
+                            “Turning surplus meals into shared hope — connecting food donors with the people who need it most.”
+                        </p>
                     </div>
                 </div>
             </div>
