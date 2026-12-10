@@ -1,3 +1,5 @@
+# Ignore local environment, IDE, and build files
+
 # Secrets
 .env
 .env.*
